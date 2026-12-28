@@ -19,30 +19,18 @@ The pipeline runs when changes are merged into the `main` branch of the Azure De
 
 ## CI/CD Architecture
 
-```text
-Azure Repos (main)
-        |
-        v
-Azure DevOps Pipeline
-        |
-        v
-Build Stage (Ubuntu Agent)
-  - Checkout source
-  - Set up Java 17
-  - Run Maven clean package
-  - Publish JAR artifact
-        |
-        v
-Deploy Stage (Ubuntu Agent)
-  - Download JAR artifact
-  - Authenticate to Azure
-  - Deploy to Azure App Service
-        |
-        v
-Azure App Service (Linux)
-        |
-        v
-Java REST Application
+```
+flowchart TD
+    A["Azure Repos (main)"] --> B["Azure DevOps Pipeline"]
+    B --> C["Build Stage"]
+    C --> D["Maven Build - Java 17"]
+    D --> E["Publish JAR Artifact"]
+    E --> F["Deploy Stage"]
+    F --> G["Download Artifact"]
+    G --> H["Azure Service Connection"]
+    H --> I["Azure App Service (Linux)"]
+    I --> J["Java REST Application"]
+
 ```
 
 ## Pipeline Implementation
