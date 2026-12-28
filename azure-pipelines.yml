@@ -1,0 +1,58 @@
+trigger:
+- main
+
+stages:
+
+- stage: Build
+  displayName: 'Build and Publish'
+  jobs:
+  - job: BuildJob
+    pool:
+      vmImage: 'ubuntu-24.04'
+
+    steps:
+    - checkout: self
+
+    - task: Maven@4
+      displayName: 'Build Booty Duke with Maven'
+      inputs:
+        mavenPomFile: 'pom.xml'
+        goals: 'clean package'
+        options: '-pl booty-duke-app-service -am'
+        publishJUnitResults: true
+        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+        javaHomeOption: 'JDKVersion'
+        jdkVersionOption: '1.17'
+        mavenVersionOption: 'Default'
+
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publish Booty Duke JAR'
+      inputs:
+        targetPath: 'booty-duke-app-service/target/booty-duke-app-service-jar-with-dependencies.jar'
+        artifact: 'booty-duke'
+
+
+- stage: Deploy
+  displayName: 'Deploy to Azure App Service'
+  dependsOn: Build
+  condition: succeeded()
+
+  jobs:
+  - job: DeployJob
+    pool:
+      vmImage: 'ubuntu-24.04'
+
+    steps:
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download Booty Duke Artifact'
+      inputs:
+        artifact: 'booty-duke'
+        path: '$(Pipeline.Workspace)/booty-duke'
+
+    - task: AzureWebApp@1
+      displayName: 'Deploy Booty Duke to Azure App Service'
+      inputs:
+        azureSubscription: 'quickstart-connect'
+        appType: 'webAppLinux'
+        appName: 'quickstart-app'
+        package: '$(Pipeline.Workspace)/booty-duke/booty-duke-app-service-jar-with-dependencies.jar'
